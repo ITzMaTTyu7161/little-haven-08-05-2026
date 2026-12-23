@@ -1,0 +1,25 @@
+{
+  "name": "Little Haven",
+  "short_name": "Little Haven",
+  "description": "Un piccolo rifugio isometrico da coltivare, arredare e esplorare con calma.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b211c",
+  "theme_color": "#17372f",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17372f">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:title" content="Little Haven">
+  <meta property="og:description" content="Il tuo rifugio da coltivare, arredare ed esplorare.">
+  <meta property="og:type" content="website">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Little Haven: il tuo rifugio da coltivare, arredare ed esplorare. Vista 3D in prima persona e vista 2D isometrica in un unico file, stesso salvataggio.">
+  <title>Little Haven</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2317372f'/%3E%3Cpath d='M12 31 32 15l20 16v20H12Z' fill='%23d8b77d'/%3E%3Cpath d='m8 31 24-20 24 20-6 7-18-15-18 15Z' fill='%23a55f51'/%3E%3Cpath d='M27 51V36h10v15Z' fill='%2365483b'/%3E%3Cpath d='M17 35h8v8h-8Zm22 0h8v8h-8Z' fill='%2389b8b1'/%3E%3Cpath d='M8 56h48v4H8Z' fill='%2391b884'/%3E%3C/svg%3E" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var v = q.get("view");
+  if (v !== "3d" && v !== "2d") {
+    try { v = localStorage.getItem("little-haven-view"); } catch (e) {}
+  }
+  if (v !== "3d" && v !== "2d") v = "3d";
+  document.documentElement.classList.add(v === "2d" ? "lh-view-2d" : "lh-view-3d");
+  window.__LH_VIEW = v;
+  if (q.has("test") || q.has("debug")) window.LH_DEBUG = true;
+  window.__LH_SET_VIEW = function (nv) {
+    if (nv !== "3d" && nv !== "2d") return;
+    try { localStorage.setItem("little-haven-view", nv); } catch (e) {}
+    var url = new URL(location.href);
+    url.searchParams.set("view", nv);
+    location.href = url.toString();
+  };
+  var loading = document.createElement("div");
+  loading.id = "lh-loading";
+  loading.setAttribute("role", "status");
+  loading.setAttribute("aria-live", "polite");
+  loading.textContent = "Little Haven · Caricamento del rifugio…";
+  loading.style.cssText = "position:fixed;z-index:2147483646;inset:0;display:grid;place-items:center;background:#0b1a13;color:#f4efe2;font:700 16px system-ui";
+  if (document.body) document.body.insertBefore(loading, document.body.firstChild);
+  else document.addEventListener("DOMContentLoaded", function () {
+    if (document.body) {
+      if (window.__LH_BOOT_READY) loading.remove();
+      else document.body.insertBefore(loading, document.body.firstChild);
+    }
+  }, { once: true });
+  window.__LH_HIDE_LOADING = function () {
+    window.__LH_BOOT_READY = true;
+    var el = document.getElementById("lh-loading");
+    if (el) el.remove();
+  };
+  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("service-worker.js").catch(() => {});
+  window.__LH_REPORT_ERROR = function (error) {
+    if (document.getElementById("lh-error-banner")) return;
+    var banner = document.createElement("div");
+    banner.id = "lh-error-banner";
+    banner.style.cssText = "position:fixed;z-index:2147483647;left:12px;right:12px;bottom:12px;padding:12px;border-radius:12px;background:#3a1f20;color:#fff5ee;border:1px solid #d98f85;font-family:system-ui,sans-serif";
+    banner.innerHTML = "<b>Little Haven ha rilevato un errore.</b><br><small>Salva ed esporta il progresso, poi ricarica la pagina.</small>";
+    var save = document.createElement("button");
+    save.textContent = "Esporta salvataggio";
+    save.style.cssText = "margin:8px 8px 0 0;padding:8px 10px";
+    save.onclick = function () {
+      try {
+        var raw = localStorage.getItem("little-haven-save-v2") || "{}";
+        var blob = new Blob([raw], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = "little-haven-save.json"; a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      } catch (e) {}
+    };
+    var reload = document.createElement("button");
+    reload.textContent = "Ricarica";
+    reload.style.cssText = "margin-top:8px;padding:8px 10px";
+    reload.onclick = function () { location.reload(); };
+    banner.appendChild(save); banner.appendChild(reload);
+    document.body.appendChild(banner);
+  };
+  window.addEventListener("error", function (event) {
+    console.error("Unhandled window error:", event.error || event.message);
+    if (window.__LH_REPORT_ERROR) window.__LH_REPORT_ERROR(event.error || event.message);
+  });
+  window.addEventListener("unhandledrejection", function (event) {
+    console.error("Unhandled promise rejection:", event.reason);
+    if (window.__LH_REPORT_ERROR) window.__LH_REPORT_ERROR(event.reason);
+  });
+  var memoryStore = {};
+  // Modalità test (?test): lo storage è SOLO in memoria, così i test non toccano mai i salvataggi reali.
+  var isolated = q.has("test");
+  window.__LH_STORAGE_ISOLATED = isolated;
+  var sharedStorage = {
+    failed: false,
+    error: null,
+    persistent: true,
+    get: function (key) {
+      if (isolated) return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+      try {
+        var value = localStorage.getItem(key);
+        if (value !== null) return value;
+      } catch (e) {}
+      return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+    },
+    set: function (key, value) {
+      memoryStore[key] = value;
+      if (isolated) return true;
+      try {
+        localStorage.setItem(key, value);
+        this.failed = false; this.error = null; this.persistent = true;
+        return true;
+      } catch (e) {
+        this.failed = true; this.error = e; this.persistent = false;
+        return false;
+      }
+    },
+    remove: function (key) {
+      delete memoryStore[key];
+      if (isolated) return;
+      try { localStorage.removeItem(key); }
+      catch (e) { this.failed = true; this.error = e; this.persistent = false; }
+    }
+  };
+  if (!isolated) {
+    try { localStorage.setItem("__lh_shared_test", "1"); localStorage.removeItem("__lh_shared_test"); }
+    catch (e) { sharedStorage.persistent = false; }
+  }
+  window.__LH_SHARED_STORAGE = sharedStorage;
+})();
+</script>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+<body>
+  <noscript>Little Haven richiede JavaScript: tutto il gioco è contenuto in questa pagina.</noscript>
+  <div id="lh3dRoot"></div>
+  <div id="lh2dRoot"></div>
+<script src="js/part01.js"></script>
+<script src="js/part02.js"></script>
+<script src="js/part03.js"></script>
+<script src="js/part04.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+
+html,body{margin:0;padding:0}
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+noscript{display:block;color:#f4efe2;background:#17372f;padding:12px}
+body{background:#0b1a13}
+#lh3dRoot,#lh2dRoot{min-height:100dvh}
+html.lh-view-3d #lh2dRoot{display:none}
+html.lh-view-2d #lh3dRoot{display:none}
