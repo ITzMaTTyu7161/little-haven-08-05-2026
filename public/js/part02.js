@@ -926,7 +926,7 @@ function sanitizeState(input) {
     for (const k of Object.keys(DECO_DEFS)) s.decoStock[k] = Math.max(0, intOr(r.decoStock[k], 0));
   }
   if (Array.isArray(r.tilledSoil)) {
-    for (const t of r.tilledSoil) if (inGrid(t) && typeof t.expires === "number") s.tilledSoil.push({ x: t.x | 0, y: t.y | 0, wet: !!t.wet, expires: t.expires, area: (t.area === "grove" || t.area === "lagoon" || t.area === "farm" || t.area === "haven") ? t.area : "haven" });
+    for (const t of r.tilledSoil) if (inGrid(t)) s.tilledSoil.push({ x: t.x | 0, y: t.y | 0, wet: !!t.wet, expires: typeof t.expires === "number" && Number.isFinite(t.expires) ? t.expires : null, area: (t.area === "grove" || t.area === "lagoon" || t.area === "farm" || t.area === "haven") ? t.area : "haven" });
   }
   if (Array.isArray(r.wildFlowersCollected)) {
     const allWild = [...WILD_FLOWERS.map((f) => ({ ...f, area: "haven" })), ...GROVE_WILD_FLOWERS.map((f) => ({ ...f, area: "grove" })), ...LAGOON_WILD_FLOWERS.map((f) => ({ ...f, area: "lagoon" }))];

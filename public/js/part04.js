@@ -43,6 +43,10 @@ window.addEventListener("load", function () {
       assert(s.plants.length === 1 && s.blocks.length === 1 && s.tilledSoil.length === 1 && s.plantedTrees.length === 1, "conteggi 2D inattesi");
       assert(s.decorations.length === 2, "decorazioni di aree diverse sulla stessa cella: attese 2, trovate " + s.decorations.length);
     });
+    await xlog("2D: conserva la terra zappata senza scadenza", function () {
+      var s = san({ schemaVersion: 2, tilledSoil: [{ x: 8, y: 9, wet: true, area: "haven" }] });
+      assert(s.tilledSoil.length === 1 && s.tilledSoil[0].wet && s.tilledSoil[0].expires === null, "terra zappata senza expires persa");
+    });
     await xlog("2D: gli elementi fuori griglia sono conservati integralmente in offgrid", function () {
       var f = x1fixture(), s = san(f), og = s.offgrid;
       assert(og, "offgrid assente");
@@ -52,11 +56,11 @@ window.addEventListener("load", function () {
       assert(jeq(og.plantedTrees, [f.plantedTrees[1]]), "albero piantato diverso");
       assert(jeq(og.decorations, [f.decorations[2]]), "decorazione diversa");
     });
-    await xlog("2D: l'animale fuori misura diventa un gemello con le coordinate originali", function () {
-      var s = san(x1fixture()), ch = s.farmAnimals.find(function (a) { return a.kind === "chicken"; }), co = s.farmAnimals.find(function (a) { return a.kind === "cow"; });
-      assert(s.farmAnimals.length === 2, "animali persi");
-      assert(ch.ox === undefined && ch.x === 10 && ch.y === 10, "gallina modificata");
-      assert(co.ox === 30 && co.oy === 10 && co.x <= 18, "mucca senza coordinate originali");
+    await xlog("2D: l'animale fuori griglia resta intatto in offgrid e non diventa collidibile", function () {
+      var f = x1fixture(), s = san(f), ch = s.farmAnimals.find(function (a) { return a.kind === "chicken"; });
+      assert(s.farmAnimals.length === 1, "animale fuori griglia copiato nella lista visibile");
+      assert(ch && ch.x === 10 && ch.y === 10 && ch.ox === undefined, "gallina modificata");
+      assert(jeq(s.offgrid.farmAnimals, [f.farmAnimals[1]]), "mucca persa o modificata in offgrid");
     });
     await xlog("2D: salvare e ricaricare più volte non altera né duplica nulla", function () {
       var s1 = san(x1fixture()), cur = s1;
@@ -100,18 +104,24 @@ window.addEventListener("load", function () {
       var out = JSON.parse(JSON.stringify(f));
       out.decorations = [f.decorations[0], f.decorations[1]]; out.plants = [f.plants[0]]; out.blocks = [f.blocks[0]];
       out.tilledSoil = [f.tilledSoil[0]]; out.plantedTrees = [f.plantedTrees[0]];
-      out.farmAnimals = [f.farmAnimals[0], { uid: 2, kind: "cow", x: 18, y: 10, readyAt: 0, fedAt: 0, ox: 30, oy: 10 }];
+      out.farmAnimals = [f.farmAnimals[0]];
       out.playerCell = { x: 12, y: 13 };
-      out.offgrid = { decorations: [f.decorations[2]], plants: [f.plants[1]], blocks: [f.blocks[1]], tilledSoil: [f.tilledSoil[1]], plantedTrees: [f.plantedTrees[1]], player: { x: 40, y: 30, sx: 12, sy: 13, area: "haven" } };
+      out.offgrid = { decorations: [f.decorations[2]], plants: [f.plants[1]], blocks: [f.blocks[1]], farmAnimals: [f.farmAnimals[1]], tilledSoil: [f.tilledSoil[1]], plantedTrees: [f.plantedTrees[1]], player: { x: 40, y: 30, sx: 12, sy: 13, area: "haven" } };
       return out;
     }
+    await xlog("3D: la terra zappata senza scadenza sopravvive a salvataggio e caricamento", function () {
+      var s = san({ schemaVersion: 2, tilledSoil: [{ x: 8, y: 9, wet: true, area: "haven" }, { x: 9, y: 9, wet: false, expires: null, area: "haven" }] });
+      assert(s.tilledSoil.length === 2 && s.tilledSoil.every(function (t) { return t.expires === null; }), "terra senza expires scartata");
+      var reloaded = san(JSON.parse(JSON.stringify(s)));
+      assert(jeq(s.tilledSoil, reloaded.tilledSoil), "terra senza expires non sopravvive al reload");
+    });
     await xlog("3D: reinserisce tutti gli elementi conservati dalla 2D", function () {
       var s = san(twoDForm()), ref = san(x1fixture());
       assert(!s.offgrid, "offgrid rimasto in memoria");
       var a = x1sig(s), b = x1sig(ref), bad = Object.keys(a).filter(function (k) { return !jeq(a[k], b[k]); });
       assert(!bad.length, "contenuti diversi in: " + bad.join(",") + " " + JSON.stringify(bad.map(function (k) { return [a[k], b[k]]; })).slice(0, 400));
     });
-    await xlog("3D: ripristina coordinate del gemello e posizione del personaggio", function () {
+    await xlog("3D: ripristina l'animale offgrid e la posizione del personaggio", function () {
       var s = san(twoDForm()), co = s.farmAnimals.find(function (a) { return a.kind === "cow"; });
       assert(co.x === 30 && co.y === 10 && co.ox === undefined, "mucca non ripristinata: " + JSON.stringify(co));
       assert(s.playerCell.x === 40 && s.playerCell.y === 30, "posizione non ripristinata");
