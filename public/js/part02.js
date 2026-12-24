@@ -4325,52 +4325,56 @@ function drawGround() {
   const fogCol = fogColorNow();
   const farBase = shade(GROUND_PALETTES[state.area][state.season][0], 0.5 + 0.5 * dl);
   const farCol = mixRGB(farBase, fogCol, 0.55);
-  quad3(-260, -0.08, -260, 260, -0.08, -260, 260, -0.08, 260, -260, -0.08, 260, farCol);
+  const horizonY = clamp(RENDER_H / 2 + focal * CAM.fwd.y / Math.max(0.001, CAM.up.y), 0, RENDER_H);
+  ctx.fillStyle = farCol;
+  ctx.fillRect(0, horizonY, RENDER_W, RENDER_H - horizonY);
   if (state.inHouse) return;
   const pc = worldToCell(R.pos.x, R.pos.z);
   const R_CELL = gfxQ().cellR;
   const R2 = R_CELL * R_CELL;
-  const bucket = Math.floor(R.time * 1.4);
   for (let cy = Math.max(0, pc.y - R_CELL); cy <= Math.min(GRID_H - 1, pc.y + R_CELL); cy++) {
     for (let cx = Math.max(0, pc.x - R_CELL); cx <= Math.min(GRID_W - 1, pc.x + R_CELL); cx++) {
       const dxc = cx - pc.x, dyc = cy - pc.y;
       const d2 = dxc * dxc + dyc * dyc;
       if (d2 > R2) continue;
       const dist = Math.sqrt(d2);
+      const edgeFade = clamp((R_CELL - dist - 0.8) / 3, 0, 1);
       const wx = (cx + 0.5) * TS, wz = (cy + 0.5) * TS;
       if (camDepth(wx, 0, wz) < -4) continue;
       const pal = groundCellPalette(cx, cy);
-      let col = pal.col;
-      if (dist > R_CELL - 3) col = mixRGB(col, fogCol, clamp((dist - (R_CELL - 3)) / 3, 0, 1) * 0.85);
+      const col = mixRGB(farCol, pal.col, edgeFade);
       const x0 = cx * TS, x1 = x0 + TS, z0 = cy * TS, z1 = z0 + TS;
       quad3(x0, 0, z0, x1, 0, z0, x1, 0, z1, x0, 0, z1, col);
       const distCells = Math.ceil(dist);
       if (distCells <= 12) {
-        quad3(x0, 0.015, z1 - 0.07, x1, 0.015, z1 - 0.07, x1, 0.015, z1, x0, 0.015, z1, pal.edge);
-        quad3(x1 - 0.07, 0.015, z0, x1, 0.015, z0, x1, 0.015, z1, x1 - 0.07, 0.015, z1, pal.edge);
+        quad3(x0, 0.015, z1 - 0.07, x1, 0.015, z1 - 0.07, x1, 0.015, z1, x0, 0.015, z1, pal.edge, edgeFade);
+        quad3(x1 - 0.07, 0.015, z0, x1, 0.015, z0, x1, 0.015, z1, x1 - 0.07, 0.015, z1, pal.edge, edgeFade);
       }
       if (distCells > 7) continue; // macchie solo vicino: lontano pesano più del quad base (§3 terreno)
+      const detailFade = edgeFade * clamp((7 - dist) / 2, 0, 1);
+      const projected = project(wx, 0, wz);
+      if (detailFade <= 0 || !projected || projected.s * 0.3 < 1.25) continue;
       for (let i = 0; i < 3; i++) {
         const hx = hash01(cx * 3.7 + i * 9.1, cy * 2.9);
         const hz = hash01(cx * 5.3 + i * 3.3, cy * 4.1 + i * 7.7);
         const px = x0 + 0.25 + hx * (TS - 0.65), pz = z0 + 0.25 + hz * (TS - 0.65);
         const scol = i === 0 ? pal.dark : (i === 1 ? pal.light : pal.edge);
-        quad3(px, 0.02, pz, px + 0.3, 0.02, pz, px + 0.3, 0.02, pz + 0.3, px, 0.02, pz + 0.3, scol);
+        quad3(px, 0.02, pz, px + 0.3, 0.02, pz, px + 0.3, 0.02, pz + 0.3, px, 0.02, pz + 0.3, scol, detailFade);
       }
       if (isPondCell({ x: cx, y: cy }) && state.season !== "inverno") {
-        if (hash01(cx * 11 + bucket, cy * 13) > 0.72) {
-          const px = x0 + 0.4 + hash01(cx, bucket) * 1.1;
-          const pz = z0 + 0.4 + hash01(bucket, cy) * 1.1;
-          quad3(px, 0.03, pz, px + 0.3, 0.03, pz, px + 0.3, 0.03, pz + 0.12, px, 0.03, pz + 0.12, "#eaf7fb");
+        if (hash01(cx * 11 + 1, cy * 13 + 2) > 0.72) {
+          const px = x0 + 0.4 + hash01(cx + 3, cy + 5) * 1.1;
+          const pz = z0 + 0.4 + hash01(cx + 7, cy + 11) * 1.1;
+          const shimmer = state.reducedMotion ? 0.7 : 0.55 + 0.25 * Math.sin(R.time * 1.3 + cx + cy);
+          quad3(px, 0.03, pz, px + 0.3, 0.03, pz, px + 0.3, 0.03, pz + 0.12, px, 0.03, pz + 0.12, "#eaf7fb", detailFade * shimmer);
         }
-        // onda continua: ondina chiara che scorre con R.time (ferma con reducedMotion)
         const wob = state.reducedMotion ? 0 : Math.sin(R.time * 2 + cx * 1.3 + cy) * 0.18;
-        const ry = z0 + 0.5 + ((bucket + cx + cy) % 3) * 0.45 + wob * 0.2;
-        quad3(x0 + 0.3 + wob, 0.025, ry, x0 + 0.9 + wob, 0.025, ry, x0 + 0.9 + wob, 0.025, ry + 0.07, x0 + 0.3 + wob, 0.025, ry + 0.07, shade(pal.col, 1.35));
+        const ry = z0 + 0.5 + hash01(cx + 13, cy + 17) * 0.9 + wob * 0.2;
+        quad3(x0 + 0.3 + wob, 0.025, ry, x0 + 0.9 + wob, 0.025, ry, x0 + 0.9 + wob, 0.025, ry + 0.07, x0 + 0.3 + wob, 0.025, ry + 0.07, shade(pal.col, 1.35), detailFade);
       }
       if (isBedCell({ x: cx, y: cy })) {
-        quad3(x0 + 0.15, 0.02, z0 + 0.55, x1 - 0.15, 0.02, z0 + 0.55, x1 - 0.15, 0.02, z0 + 0.72, x0 + 0.15, 0.02, z0 + 0.72, pal.furrow);
-        quad3(x0 + 0.15, 0.02, z0 + 1.25, x1 - 0.15, 0.02, z0 + 1.25, x1 - 0.15, 0.02, z0 + 1.42, x0 + 0.15, 0.02, z0 + 1.42, pal.furrow);
+        quad3(x0 + 0.15, 0.02, z0 + 0.55, x1 - 0.15, 0.02, z0 + 0.55, x1 - 0.15, 0.02, z0 + 0.72, x0 + 0.15, 0.02, z0 + 0.72, pal.furrow, detailFade);
+        quad3(x0 + 0.15, 0.02, z0 + 1.25, x1 - 0.15, 0.02, z0 + 1.25, x1 - 0.15, 0.02, z0 + 1.42, x0 + 0.15, 0.02, z0 + 1.42, pal.furrow, detailFade);
       }
     }
   }
