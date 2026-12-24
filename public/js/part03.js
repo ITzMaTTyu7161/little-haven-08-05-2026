@@ -3120,19 +3120,30 @@ function buildGroundCache() {
       else if ((x * 3 + y) % 4 === 0) color = pal[2];
       else if ((x + y) % 5 === 0) color = pal[3];
       diamondPath(g, c.x, c.y, TILE_W / 2, TILE_H / 2);
-      g.fillStyle = color; g.fill();
-      g.strokeStyle = "rgba(21,49,38,.28)"; g.lineWidth = 1; g.stroke();
+      const tileGradient = g.createLinearGradient(c.x, c.y - TILE_H / 2, c.x, c.y + TILE_H / 2);
+      tileGradient.addColorStop(0, mixHex(color, state.season === "inverno" ? "#ffffff" : "#d7e8ba", 0.12));
+      tileGradient.addColorStop(1, mixHex(color, state.season === "inverno" ? "#89998a" : "#263f2e", 0.12));
+      g.fillStyle = tileGradient; g.fill();
+      g.strokeStyle = "rgba(21,49,38,.2)"; g.lineWidth = 1; g.stroke();
+      g.strokeStyle = state.season === "inverno" ? "rgba(255,255,255,.24)" : "rgba(235,244,206,.16)";
+      g.lineWidth = 0.7;
+      g.beginPath();
+      g.moveTo(c.x, c.y - TILE_H / 2); g.lineTo(c.x - TILE_W / 2, c.y); g.lineTo(c.x, c.y + TILE_H / 2);
+      g.stroke();
       const h1 = hash01(x, y, 1), h2 = hash01(x, y, 2);
       if (h1 < 0.08) {
         g.fillStyle = state.season === "inverno" ? "rgba(255,255,255,.55)" : "rgba(232,220,161,.55)";
         g.fillRect(c.x + 6, c.y - 2, 2, 2);
       }
-      if (h2 < 0.07 && state.season !== "inverno") {
-        g.strokeStyle = state.season === "autunno" ? "#b59a5e" : "#9fc48a";
-        g.lineWidth = 1;
+      if (h2 < 0.14 && state.season !== "inverno") {
+        const tuftX = c.x - 3 + hash01(x, y, 4) * 6;
+        const tuftY = c.y + 2 + hash01(x, y, 5) * 3;
+        g.strokeStyle = state.season === "autunno" ? "rgba(181,154,94,.72)" : "rgba(159,196,138,.72)";
+        g.lineWidth = 0.9;
         g.beginPath();
-        g.moveTo(c.x - 4, c.y + 1); g.lineTo(c.x - 5, c.y - 5);
-        g.moveTo(c.x + 3, c.y + 1); g.lineTo(c.x + 4, c.y - 4);
+        g.moveTo(tuftX - 2, tuftY); g.lineTo(tuftX - 3, tuftY - 4);
+        g.moveTo(tuftX, tuftY); g.lineTo(tuftX, tuftY - 5);
+        g.moveTo(tuftX + 2, tuftY); g.lineTo(tuftX + 3, tuftY - 3);
         g.stroke();
       }
     }
@@ -3142,16 +3153,29 @@ function buildGroundCache() {
     for (const pc of PATH_CELLS) {
       const c = cellCenter({ x: pc[0], y: pc[1] });
       diamondPath(g, c.x, c.y, TILE_W / 2, TILE_H / 2);
-      g.fillStyle = pathColor; g.fill();
-      g.strokeStyle = "rgba(21,49,38,.28)"; g.stroke();
+      const pathGradient = g.createLinearGradient(c.x, c.y - TILE_H / 2, c.x, c.y + TILE_H / 2);
+      pathGradient.addColorStop(0, mixHex(pathColor, "#eee3c5", 0.14));
+      pathGradient.addColorStop(1, mixHex(pathColor, "#554a38", 0.1));
+      g.fillStyle = pathGradient; g.fill();
+      g.strokeStyle = "rgba(54,48,36,.24)"; g.lineWidth = 1; g.stroke();
+      g.strokeStyle = "rgba(255,246,218,.22)"; g.lineWidth = 0.7;
+      g.beginPath();
+      g.moveTo(c.x, c.y - TILE_H / 2); g.lineTo(c.x - TILE_W / 2, c.y); g.stroke();
     }
     for (const b of BED_CELLS) {
       const c = cellCenter({ x: b[0], y: b[1] });
       diamondPath(g, c.x, c.y, TILE_W / 2, TILE_H / 2);
-      g.fillStyle = "#72583f"; g.fill();
-      g.strokeStyle = "rgba(21,49,38,.35)"; g.stroke();
-      g.strokeStyle = "#85674a"; g.lineWidth = 2;
+      const soilGradient = g.createLinearGradient(c.x, c.y - TILE_H / 2, c.x, c.y + TILE_H / 2);
+      soilGradient.addColorStop(0, "#85684b");
+      soilGradient.addColorStop(1, "#604832");
+      g.fillStyle = soilGradient; g.fill();
+      g.strokeStyle = "rgba(35,29,22,.38)"; g.lineWidth = 1; g.stroke();
+      g.strokeStyle = "rgba(210,176,129,.5)"; g.lineWidth = 0.8;
+      g.beginPath(); g.moveTo(c.x, c.y - TILE_H / 2); g.lineTo(c.x - TILE_W / 2, c.y); g.stroke();
+      g.strokeStyle = "rgba(190,151,108,.62)"; g.lineWidth = 1;
       g.beginPath(); g.moveTo(c.x - 20, c.y + 1); g.lineTo(c.x + 20, c.y + 1); g.stroke();
+      g.strokeStyle = "rgba(55,40,28,.32)"; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(c.x - 16, c.y + 5); g.lineTo(c.x + 16, c.y + 5); g.stroke();
     }
     const pond = cellCenter({ x: 20, y: 10 });
     const frozen = state.season === "inverno";
